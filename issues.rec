@@ -138,3 +138,9 @@ Desc: test/test_helper.rb:58:7: C: Kaizo/PositionalArguments: Method has too man
 +   def respond_to_missing?(name, include_private = false)
 +       ^^^^^^^^^^^^^^^^^^^
 Status: open
+
+Id: 14
+Updated: Tue, 06 Oct 2026 11:21:31 -0400
+Title: Add list of banned words
+Desc: I am tired of seeing the word "corpus" overused
+Status: open
