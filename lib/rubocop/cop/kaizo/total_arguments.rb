@@ -12,6 +12,9 @@ module RuboCop
       # `initialize` of a `Struct.new`/`Data.define` block is exempt, since those
       # parameters mirror the value object's attributes.
       #
+      # Operator methods and methods whose signature Ruby fixes
+      # (`respond_to_missing?`, `inherited`, ...) are exempt.
+      #
       # == Configuration
       #
       # [+Max+] Most arguments -- positional plus keyword -- a method may

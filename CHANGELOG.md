@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- The argument-counting cops (`Kaizo/PositionalArguments`,
+  `Kaizo/KeywordArguments`, `Kaizo/TotalArguments`) no longer flag methods
+  whose signature Ruby itself fixes, such as `respond_to_missing?(name,
+  include_private = false)`, `inherited`, and `initialize_clone`. An override
+  has to accept the arguments Ruby passes, so there is nothing to model away.
+  `initialize` is still counted.
+
 ## 0.9.1
 
 - `Kaizo/KeywordArguments` and `Kaizo/TotalArguments` no longer run on `spec/`

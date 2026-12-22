@@ -12,6 +12,9 @@ module RuboCop
       # test trees included: positional arguments communicate nothing unless
       # they are solo, in test code as much as anywhere else.
       #
+      # Operator methods and methods whose signature Ruby fixes
+      # (`respond_to_missing?`, `inherited`, ...) are exempt.
+      #
       # == Configuration
       #
       # [+Max+] Most positional arguments a method may declare. Default: +1+.

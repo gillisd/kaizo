@@ -132,12 +132,18 @@ Desc: An example is the Kaizo/KeywordArguments. Perhaps this is set to 1, but th
 Status: closed
 
 Id: 13
-Updated: Thu, 27 Aug 2026 12:06:00 -0400
+Updated: Tue, 22 Dec 2026 03:47:04 +0000
 Title: Argument cops should exclude methods on standard ruby classes, like respond_to_missing?
 Desc: test/test_helper.rb:58:7: C: Kaizo/PositionalArguments: Method has too many positional arguments. [2/1]
 +   def respond_to_missing?(name, include_private = false)
 +       ^^^^^^^^^^^^^^^^^^^
-Status: open
++ RESOLVED. The three argument-count cops exempt a curated list of methods whose
++ signature Ruby itself fixes (respond_to_missing?, respond_to?, method_missing,
++ the inherited/included/method_added hooks, initialize_copy/clone/dup, and
++ similar), in def, def self., and define_method forms. Curated rather than every
++ core method: that would also exempt initialize, open, format, and select, whose
++ parameters are usually the author's choice.
+Status: closed
 
 Id: 14
 Updated: Tue, 06 Oct 2026 11:21:31 -0400

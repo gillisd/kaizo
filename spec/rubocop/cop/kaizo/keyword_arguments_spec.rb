@@ -101,4 +101,15 @@ RSpec.describe RuboCop::Cop::Kaizo::KeywordArguments, :config do
       "#{Dir.pwd}/#{relative}"
     end
   end
+
+  context "with a method whose signature Ruby fixes" do
+    let(:cop_config) { { "Max" => 0 } }
+
+    it "does not register an offense" do
+      expect_no_offenses(<<~RUBY)
+        def initialize_clone(original, freeze: nil)
+        end
+      RUBY
+    end
+  end
 end

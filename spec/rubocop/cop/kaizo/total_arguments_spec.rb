@@ -182,4 +182,15 @@ RSpec.describe RuboCop::Cop::Kaizo::TotalArguments, :config do
       "#{Dir.pwd}/#{relative}"
     end
   end
+
+  context "with a method whose signature Ruby fixes" do
+    let(:cop_config) { { "Max" => 0 } }
+
+    it "does not register an offense" do
+      expect_no_offenses(<<~RUBY)
+        def respond_to_missing?(name, include_private = false)
+        end
+      RUBY
+    end
+  end
 end
