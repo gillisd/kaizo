@@ -115,6 +115,13 @@ RSpec.describe RuboCop::Cop::Kaizo::NestedMethodCalls, :config do
       RUBY
     end
 
+    it "adds no level for a command call on a parenthesized receiver" do
+      expect_offense(<<~RUBY)
+        wrap(User.where(active: true).order column(name))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead. [1/0]
+      RUBY
+    end
+
     it "is the default when the option is unset" do
       cop_config.delete("OnlyConsiderParentheses")
       expect_no_offenses('assert_equal "1", run_ruby(script)')
