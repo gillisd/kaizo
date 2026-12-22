@@ -160,12 +160,17 @@ Kaizo/AgentNounClassName:
 # `Kaizo/NestedMethodCalls` flags calls whose arguments are themselves calls,
 # nested deeper than `Max` levels -- e.g. `foo(SomeClass.new(another("bar").chain))`.
 # Only argument nesting is counted (receiver chains are a separate concern);
-# operator methods never count; `AllowedMethods` exempts named methods.
+# operator methods and assignments never count; `AllowedMethods` exempts named
+# methods; what any of these are given is still measured on its own. With
+# `OnlyConsiderParentheses`, a call counts only when it parenthesizes its
+# arguments, so `assert_equal 1, parse(input)` is not nested.
 Kaizo/NestedMethodCalls:
   Description: 'Checks for method calls nested too deeply in argument positions.'
   Enabled: true
   VersionAdded: '0.4'
+  VersionChanged: '0.10'
   Max: 1
+  OnlyConsiderParentheses: true
   AllowedMethods: []
 
 # `Kaizo/SpecComment` treats comments in spec files as a smell -- a comment

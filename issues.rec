@@ -152,7 +152,7 @@ Desc: I am tired of seeing the word "corpus" overused
 Status: open
 
 Id: 15
-Updated: Mon, 21 Dec 2026 22:38:52 -0500
+Updated: Tue, 22 Dec 2026 03:48:17 +0000
 Title: NestedMethodCalls cop is not precise enough
 Desc: Here are examples of what should be flagged and what should not:
 + 
@@ -199,4 +199,9 @@ Desc: Here are examples of what should be flagged and what should not:
 + ```
 + Kaizo/NestedMethodCalls: Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead.
 + ```
-Status: open
++ 
++ RESOLVED. Added OnlyConsiderParentheses (default true); every example above is
++ a spec. Assignments and operators no longer act as an enclosing call, under
++ either setting. The message uses the requested wording, followed by the usual
++ [depth/max] counter.
+Status: closed
