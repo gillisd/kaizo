@@ -144,3 +144,53 @@ Updated: Tue, 06 Oct 2026 11:21:31 -0400
 Title: Add list of banned words
 Desc: I am tired of seeing the word "corpus" overused
 Status: open
+
+Id: 15
+Updated: Mon, 21 Dec 2026 22:38:52 -0500
+Title: NestedMethodCalls cop is not precise enough
+Desc: Here are examples of what should be flagged and what should not:
++ 
++ ```
++ # Kaizo/NestedMethodCalls:
++ #  Enabled: true
++ #  Max: 0
++ # ------
++ #
++ # bad
++ assert_equal 3, retry_test(Flaky.new(passes_on: 9)).runs
++ 
++ # good
++ runs = Flaky.new(passes_on: 9).runs
++ assert_equal 3, retry_test(runs)
++ 
++ 
++ # current false positives that fail when Max: 0:
++ 
++ # add an option called only_consider_parentheses, and when set to true (default), the following should pass:
++ assert_equal "1", run_ruby(script)
++ 
++ # and this should fail
++ assert_equal("1", run_ruby(script))
++ 
++ # and when only_consider_parentheses==false
++ assert_equal("1", run_ruby(script))
++ # and
++ assert_equal "1", run_ruby(script)
++ # both fail
++ 
++ # there aren't any nested calls in this at all. should be passing
++ test.failures = [::Minitest::Assertion.new("Expected 1 to be success?.")] 
++ 
++ # this technically doesn't have a nested call - strings are not code
++ assert_equal "x\n1\n", run_ruby("print Data.define(:x).new(x: 1).to_csv")
++ 
++ ##
++ In summary, we are basically trying to mainly prevent nested parentheses.
++ ##
++ ```
++ 
++ Additionally, the correction hint should state:
++ ```
++ Kaizo/NestedMethodCalls: Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead.
++ ```
+Status: open
