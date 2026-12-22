@@ -256,18 +256,32 @@ wrap(parse(read(io)))
 parsed_config = parse(read(io))
 wrap(parsed_config)
 
+# good — or chain the steps in reading order
+read(io)
+  .then { |text| parse(text) }
+  .then { |config| wrap(config) }
+
 # good — a single nested call is fine at the default Max
-puts compute(value)
+wrap(parse(input))
+
+# good — only parentheses count, and these are one level deep
+assert_equal expected, wrap(parse(input))
 ```
 
 A local called `result` or `tmp` satisfies the cop but not the reader — the
 point is the name. Only argument nesting counts: receiver chains
-(`user.account.owner`) are a separate concern, operator methods never count,
-and block bodies are not traversed.
+(`user.account.owner`) are a separate concern, operator methods and assignments
+(`user.name = value`) never count, and block bodies are not traversed.
+
+By default a call counts only when it parenthesizes its arguments. At `Max: 0`,
+`assert_equal "1", run_ruby(script)` passes and
+`assert_equal("1", run_ruby(script))` does not; with
+`OnlyConsiderParentheses: false` both are flagged.
 
 ```yaml
 Kaizo/NestedMethodCalls:
   Max: 1            # default; raise to allow deeper nesting
+  OnlyConsiderParentheses: true   # default; false counts `foo bar(x)` as nested
   AllowedMethods:
     - expect        # e.g. don't count RSpec's expect(...) wrapper
 ```

@@ -4,21 +4,21 @@ RSpec.describe RuboCop::Cop::Kaizo::NestedMethodCalls, :config do
   it "registers one offense for the canonical nested example" do
     expect_offense(<<~RUBY)
       foo(SomeClass.new(another("bar").chain))
-      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Avoid nesting method calls in arguments; name an intermediate result instead. [2/1]
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead. [2/1]
     RUBY
   end
 
   it "registers an offense for two-deep argument nesting" do
     expect_offense(<<~RUBY)
       wrap(parse(read(io)))
-      ^^^^^^^^^^^^^^^^^^^^^ Avoid nesting method calls in arguments; name an intermediate result instead. [2/1]
+      ^^^^^^^^^^^^^^^^^^^^^ Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead. [2/1]
     RUBY
   end
 
   it "descends through hash-literal arguments" do
     expect_offense(<<~RUBY)
       build(user: make(parse(input)))
-      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Avoid nesting method calls in arguments; name an intermediate result instead. [2/1]
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead. [2/1]
     RUBY
   end
 
@@ -57,7 +57,7 @@ RSpec.describe RuboCop::Cop::Kaizo::NestedMethodCalls, :config do
   it "reports a block-bearing argument call only once" do
     expect_offense(<<~RUBY)
       foo(arr.reduce(seed(deep(x))) { })
-      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Avoid nesting method calls in arguments; name an intermediate result instead. [3/1]
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead. [3/1]
     RUBY
   end
 
@@ -71,6 +71,106 @@ RSpec.describe RuboCop::Cop::Kaizo::NestedMethodCalls, :config do
 
     it "does not flag an allowed outer method" do
       expect_no_offenses("wrap(parse(read(io)))")
+    end
+  end
+
+  context "with OnlyConsiderParentheses on, at Max: 0" do
+    let(:cop_config) { { "Max" => 0, "OnlyConsiderParentheses" => true } }
+
+    it "flags the parenthesized nesting inside a command call" do
+      expect_offense(<<~RUBY)
+        assert_equal 3, retry_test(Flaky.new(passes_on: 9)).runs
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead. [1/0]
+      RUBY
+    end
+
+    it "accepts the same code once the intermediate result is named" do
+      expect_no_offenses(<<~RUBY)
+        runs = Flaky.new(passes_on: 9).runs
+        assert_equal 3, retry_test(runs)
+      RUBY
+    end
+
+    it "accepts a call passed to a command call" do
+      expect_no_offenses('assert_equal "1", run_ruby(script)')
+    end
+
+    it "flags a call passed to a parenthesized call" do
+      expect_offense(<<~RUBY)
+        assert_equal("1", run_ruby(script))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead. [1/0]
+      RUBY
+    end
+
+    it "does not read code inside a string argument" do
+      expect_no_offenses(<<~'RUBY')
+        assert_equal "x\n1\n", run_ruby("print Data.define(:x).new(x: 1).to_csv")
+      RUBY
+    end
+
+    it "sees through a command call to the parentheses inside it" do
+      expect_offense(<<~RUBY)
+        foo(bar baz(1))
+        ^^^^^^^^^^^^^^^ Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead. [1/0]
+      RUBY
+    end
+
+    it "is the default when the option is unset" do
+      cop_config.delete("OnlyConsiderParentheses")
+      expect_no_offenses('assert_equal "1", run_ruby(script)')
+    end
+  end
+
+  context "with OnlyConsiderParentheses off, at Max: 0" do
+    let(:cop_config) { { "Max" => 0, "OnlyConsiderParentheses" => false } }
+
+    it "flags a call passed to a parenthesized call" do
+      expect_offense(<<~RUBY)
+        assert_equal("1", run_ruby(script))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead. [1/0]
+      RUBY
+    end
+
+    it "flags a call passed to a command call" do
+      expect_offense(<<~RUBY)
+        assert_equal "1", run_ruby(script)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead. [1/0]
+      RUBY
+    end
+  end
+
+  [true, false].each do |only_parentheses|
+    context "with calls that never count, OnlyConsiderParentheses: #{only_parentheses}" do
+      let(:cop_config) do
+        { "Max" => 0, "OnlyConsiderParentheses" => only_parentheses, "AllowedMethods" => ["expect"] }
+      end
+
+      it "does not treat attribute assignment as an enclosing call" do
+        expect_no_offenses(<<~RUBY)
+          test.failures = [::Minitest::Assertion.new("Expected 1 to be success?.")]
+        RUBY
+      end
+
+      it "does not treat an operator or index assignment as an enclosing call" do
+        expect_no_offenses(<<~RUBY)
+          list << parse(line)
+          cache[key] = fetch(key)
+        RUBY
+      end
+
+      it "still flags nesting on the right of an assignment" do
+        expect_offense(<<~RUBY)
+          test.failures = wrap(parse(line))
+                          ^^^^^^^^^^^^^^^^^ Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead. [1/0]
+        RUBY
+      end
+
+      it "still flags nesting inside an allowed method's arguments" do
+        expect_offense(<<~RUBY)
+          expect(wrap(parse(line)))
+                 ^^^^^^^^^^^^^^^^^ Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead. [1/0]
+        RUBY
+      end
     end
   end
 end

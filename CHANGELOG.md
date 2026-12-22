@@ -8,6 +8,19 @@
   include_private = false)`, `inherited`, and `initialize_clone`. An override
   has to accept the arguments Ruby passes, so there is nothing to model away.
   `initialize` is still counted.
+- `Kaizo/NestedMethodCalls` gains `OnlyConsiderParentheses`, on by default: a
+  call counts toward nesting only when it parenthesizes its arguments, so
+  `assert_equal "1", run_ruby(script)` no longer counts as nested while
+  `assert_equal("1", run_ruby(script))` still does. Set it to `false` to count
+  both, as before.
+- `Kaizo/NestedMethodCalls` no longer treats assignments
+  (`test.failures = [Failure.new(message)]`) or operators (`list << parse(line)`)
+  as an enclosing call. What they are given is now measured on its own, as are
+  the arguments of `AllowedMethods`; nesting there previously went unreported,
+  so code such as `expect(wrap(parse(read(io))))` with `expect` allowed is newly
+  flagged.
+- `Kaizo/NestedMethodCalls`'s message now suggests `Object#then` with multiline
+  chaining as well as naming an intermediate result.
 
 ## 0.9.1
 

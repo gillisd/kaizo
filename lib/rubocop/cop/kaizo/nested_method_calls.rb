@@ -10,9 +10,15 @@ module RuboCop
       # parentheses apart. The point is not the assignment but the name: it should
       # say what the value is, so the step documents itself.
       #
+      # By default only nested *parentheses* count: `assert_equal 1, parse(input)`
+      # has one pair to read, `assert_equal(1, parse(input))` has two. Set
+      # `OnlyConsiderParentheses: false` to count calls written without them too.
+      #
       # Only nesting through *argument* positions is counted; a receiver chain such
       # as `user.account.owner.name` is a separate concern. Operator methods
-      # (`a + b`, `arr[i]`) never count, and calls to `AllowedMethods` are exempt.
+      # (`a + b`, `arr[i]`) and assignments (`user.name = value`) never count, and
+      # calls to `AllowedMethods` are exempt; whatever they are given is measured
+      # on its own.
       # Depth is measured from each outermost call and reported once. There is no
       # autocorrection: choosing the intermediate name is a design decision.
       #
@@ -20,6 +26,9 @@ module RuboCop
       #
       # [+Max+] Deepest allowed nesting of calls in argument positions; +1+
       #         permits one nested call. Default: +1+.
+      # [+OnlyConsiderParentheses+] Whether a call must parenthesize its
+      #                             arguments to count toward depth. Default:
+      #                             +true+.
       # [+AllowedMethods+] Calls to these methods neither count toward depth
       #                    nor get flagged. Default: none.
       #
@@ -39,24 +48,43 @@ module RuboCop
       #   parsed_config = parse(read(io))
       #   wrap(parsed_config)
       #
+      #   # good - chain the steps in reading order
+      #   read(io)
+      #     .then { |text| parse(text) }
+      #     .then { |config| wrap(config) }
+      #
       #   # good - a single nested call is allowed
-      #   puts compute(value)
+      #   wrap(parse(input))
+      #
+      # @example Max: 0, OnlyConsiderParentheses: true (default)
+      #   # bad
+      #   assert_equal("1", run_ruby(script))
+      #
+      #   # good
+      #   assert_equal "1", run_ruby(script)
+      #
+      # @example Max: 0, OnlyConsiderParentheses: false
+      #   # bad
+      #   assert_equal("1", run_ruby(script))
+      #
+      #   # bad
+      #   assert_equal "1", run_ruby(script)
       #
       class NestedMethodCalls < Base
         include AllowedMethods
 
         exclude_limit "Max"
 
-        MSG = "Avoid nesting method calls in arguments; name an intermediate " \
-              "result instead. [%<depth>d/%<max>d]".freeze
+        MSG = "Avoid nesting method calls in arguments. Use Object#then with multiline " \
+              "chaining or name an intermediate result instead. [%<depth>d/%<max>d]".freeze
 
         # Node types whose children sit in argument position -- looked through to
         # reach nested calls (but never into a block body).
         TRANSPARENT_ARGUMENT_TYPES = %i[array hash begin pair splat kwsplat].freeze
 
         def on_send(node)
-          return if nested_in_call_argument?(node)
-          return if allowed_method?(node.method_name)
+          return unless enclosing_call?(node)
+          return if nested_in_enclosing_call?(node)
 
           max = cop_config["Max"]
           depth = nesting_depth(node)
@@ -84,26 +112,14 @@ module RuboCop
         end
 
         # Significant calls at the top of an argument expression, seen through
-        # array/hash literals but never into a block body.
+        # array/hash literals and command calls but never into a block body.
         def calls_in(node)
-          return significant_calls(node) if node.call_type?
-          return significant_calls(node.send_node) if node.any_block_type?
+          return calls_in(node.send_node) if node.any_block_type?
+          return [node] if significant_call?(node)
+          return argument_calls(node) if command_call?(node)
           return [] unless TRANSPARENT_ARGUMENT_TYPES.include?(node.type)
 
           node.children.flat_map { |child| calls_in(child) }
-        end
-
-        # `node` wrapped in an array when it is a significant call, else empty.
-        def significant_calls(node)
-          significant_call?(node) ? [node] : []
-        end
-
-        def significant_call?(node)
-          return false unless node.call_type?
-          return false if node.operator_method?
-          return false if allowed_method?(node.method_name)
-
-          chain_takes_arguments?(node)
         end
 
         # A call reads as a real nested step -- rather than a plain receiver
@@ -111,30 +127,68 @@ module RuboCop
         # its receiver chain, actually takes arguments. Bare reader chains do
         # not count (that is the planned chaining cop's concern), while
         # `another("bar").chain` still does.
-        def chain_takes_arguments?(node)
-          return false unless node.call_type?
-          return true if node.arguments.any?
-
-          node.receiver ? chain_takes_arguments?(node.receiver) : false
+        def significant_call?(node)
+          countable_call?(node) && chain_takes_arguments?(node)
         end
 
-        # Whether `node` sits in an enclosing call's argument list (through
-        # literal containers or the call a block is attached to), so an outer
-        # call already accounts for it.
-        def nested_in_call_argument?(node)
+        def chain_takes_arguments?(node)
+          return false unless node&.call_type?
+
+          takes_counted_arguments?(node) || chain_takes_arguments?(node.receiver)
+        end
+
+        def takes_counted_arguments?(node)
+          node.arguments.any? && !node.operator_method? && counted_form?(node)
+        end
+
+        # Whether `node` adds a level around its arguments.
+        def enclosing_call?(node)
+          countable_call?(node) && counted_form?(node)
+        end
+
+        # A call whose missing parentheses keep it from counting. It adds no
+        # level of its own, but the calls in its arguments still nest within
+        # whatever encloses it, as `baz(1)` does in `foo(bar baz(1))`.
+        def command_call?(node)
+          countable_call?(node) && !counted_form?(node)
+        end
+
+        def countable_call?(node)
+          node.call_type? &&
+            !node.operator_method? &&
+            !node.assignment_method? &&
+            !allowed_method?(node.method_name)
+        end
+
+        def counted_form?(node)
+          node.parenthesized? || !only_parentheses?
+        end
+
+        def only_parentheses?
+          cop_config.fetch("OnlyConsiderParentheses", true)
+        end
+
+        # Whether an enclosing call already accounts for `node`: it sits in that
+        # call's argument list, directly or through something `calls_in` sees
+        # through.
+        def nested_in_enclosing_call?(node)
           parent = node.parent
           return false unless parent
-          return parent.arguments.include?(node) if parent.call_type?
-          return nested_in_call_argument?(parent) if reached_through?(parent, node)
+          return true if argument_of?(parent, node) && enclosing_call?(parent)
 
-          false
+          reached_through?(parent, node) && nested_in_enclosing_call?(parent)
+        end
+
+        def argument_of?(parent, node)
+          parent.call_type? && parent.arguments.any? { |argument| argument.equal?(node) }
         end
 
         # A parent an outer call sees through to reach `node`: any literal
-        # container, or a block -- but only via the call it is attached to,
-        # never its body.
+        # container, a command call's arguments, or a block -- but only via the
+        # call it is attached to, never its body.
         def reached_through?(parent, node)
           return true if TRANSPARENT_ARGUMENT_TYPES.include?(parent.type)
+          return command_call?(parent) if argument_of?(parent, node)
 
           parent.any_block_type? && parent.send_node.equal?(node)
         end
