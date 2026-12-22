@@ -23,7 +23,7 @@ RSpec.describe RuboCop::Cop::Kaizo::NestedMethodCalls, :config do
   end
 
   it "allows a single nested call" do
-    expect_no_offenses("puts compute(value)")
+    expect_no_offenses("wrap(parse(input))")
   end
 
   it "does not count a bare value argument" do
@@ -39,19 +39,8 @@ RSpec.describe RuboCop::Cop::Kaizo::NestedMethodCalls, :config do
     expect_no_offenses("present(user.account.owner.name)")
   end
 
-  it "does not count operator or index arguments" do
-    expect_no_offenses(<<~RUBY)
-      total(price + tax)
-      fetch(list[index])
-    RUBY
-  end
-
   it "does not count a plain receiver chain" do
     expect_no_offenses("user.account.owner.name")
-  end
-
-  it "does not enter block bodies when measuring the outer call" do
-    expect_no_offenses("render(items.map { |x| x.to_s })")
   end
 
   it "reports a block-bearing argument call only once" do
@@ -126,6 +115,13 @@ RSpec.describe RuboCop::Cop::Kaizo::NestedMethodCalls, :config do
       cop_config.delete("OnlyConsiderParentheses")
       expect_no_offenses('assert_equal "1", run_ruby(script)')
     end
+
+    it "reports the parenthesized call rather than the command around it" do
+      expect_offense(<<~RUBY)
+        puts [wrap(parse(input))]
+              ^^^^^^^^^^^^^^^^^^ Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead. [1/0]
+      RUBY
+    end
   end
 
   context "with OnlyConsiderParentheses off, at Max: 0" do
@@ -176,6 +172,53 @@ RSpec.describe RuboCop::Cop::Kaizo::NestedMethodCalls, :config do
         expect_offense(<<~RUBY)
           expect(wrap(parse(line)))
                  ^^^^^^^^^^^^^^^^^ Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead. [1/0]
+        RUBY
+      end
+
+      it "measures nesting on its own inside something that never counts" do
+        expect_offense(<<~RUBY)
+          foo(total + parse(read(io)))
+                      ^^^^^^^^^^^^^^^ Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead. [1/0]
+          foo(expect(parse(read(io))))
+                     ^^^^^^^^^^^^^^^ Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead. [1/0]
+          foo(expect parse(read(io)))
+                     ^^^^^^^^^^^^^^^ Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead. [1/0]
+          foo(user.name = parse(read(io)))
+                          ^^^^^^^^^^^^^^^ Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead. [1/0]
+        RUBY
+      end
+
+      it "does not count them as the inner call" do
+        expect_no_offenses(<<~RUBY)
+          foo(expect(1))
+          foo(expect parse(io))
+          foo(parse(io) + tail)
+          foo(total + parse(io))
+          foo(list[index].name)
+        RUBY
+      end
+
+      it "measures a block body on its own" do
+        expect_offense(<<~RUBY)
+          render(items.map { |x| wrap(parse(x)) })
+                                 ^^^^^^^^^^^^^^ Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead. [1/0]
+        RUBY
+      end
+
+      it "does not count a call in a block body toward the outer call" do
+        expect_no_offenses("render(items.map { |x| wrap(x) })")
+      end
+
+      it "measures nesting on its own inside other expressions" do
+        expect_offense(<<~'RUBY')
+          foo(x ? wrap(parse(x)) : z)
+                  ^^^^^^^^^^^^^^ Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead. [1/0]
+          super(wrap(parse(x)))
+                ^^^^^^^^^^^^^^ Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead. [1/0]
+          user.name ||= wrap(parse(x))
+                        ^^^^^^^^^^^^^^ Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead. [1/0]
+          foo("#{wrap(parse(x))}")
+                 ^^^^^^^^^^^^^^ Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead. [1/0]
         RUBY
       end
     end
