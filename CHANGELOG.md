@@ -21,6 +21,9 @@
   flagged.
 - `Kaizo/NestedMethodCalls`'s message now suggests `Object#then` with multiline
   chaining as well as naming an intermediate result.
+- Fix the argument-counting cops crashing on an `initialize` defined inside a
+  block given to a constant other than `Struct` or `Data`, such as
+  `Class.new { def initialize(name); end }`.
 
 ## 0.9.1
 

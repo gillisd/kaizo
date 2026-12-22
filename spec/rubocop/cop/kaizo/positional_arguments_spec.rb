@@ -132,6 +132,23 @@ RSpec.describe RuboCop::Cop::Kaizo::PositionalArguments, :config do
       RUBY
     end
 
+    it "counts the `initialize` of a `Class.new` block" do
+      expect_offense(<<~RUBY)
+        Class.new do
+          def initialize(host, port)
+              ^^^^^^^^^^ Method has too many positional arguments. [2/1]
+          end
+        end
+      RUBY
+    end
+
+    it "exempts `const_defined?`" do
+      expect_no_offenses(<<~RUBY)
+        def const_defined?(name, inherit = true)
+        end
+      RUBY
+    end
+
     it "keeps the exemption when `AllowedMethods` is overridden" do
       cop_config["AllowedMethods"] = ["initialize"]
       expect_no_offenses(<<~RUBY)

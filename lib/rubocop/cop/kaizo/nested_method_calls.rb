@@ -99,12 +99,15 @@ module RuboCop
         private
 
         # Longest chain of significant calls reachable through this call's
-        # argument positions. Receivers and block bodies are not traversed.
+        # argument positions. Receivers and block bodies are not traversed. A
+        # call that counts only because its receiver has parentheses, such as
+        # `order` in `where(x).order column(y)`, adds no level of its own.
         def nesting_depth(call)
           nested = argument_calls(call)
           return 0 if nested.empty?
 
-          1 + nested.map { |inner| nesting_depth(inner) }.max
+          deepest = nested.map { |inner| nesting_depth(inner) }.max
+          counted_form?(call) ? deepest + 1 : deepest
         end
 
         def argument_calls(call)
