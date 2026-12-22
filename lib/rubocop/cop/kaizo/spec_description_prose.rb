@@ -152,15 +152,15 @@ module RuboCop
         end
 
         def forbidden(text, words)
-          words.find { |word| text.match?(/\b#{Regexp.escape(word)}\b/i) }
+          words.find { text.match?(/\b#{Regexp.escape(it)}\b/i) }
         end
 
         def prefix_regexp
-          /\A\s*(?:#{required_context_prefixes.map { |prefix| Regexp.escape(prefix) }.join("|")})\b/i
+          /\A\s*(?:#{required_context_prefixes.map { Regexp.escape(it) }.join("|")})\b/i
         end
 
         def quoted_prefixes
-          required_context_prefixes.map { |prefix| "`#{prefix}`" }.join("/")
+          required_context_prefixes.map { "`#{it}`" }.join("/")
         end
 
         def forbidden_words

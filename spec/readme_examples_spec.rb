@@ -11,17 +11,17 @@ RSpec.describe "README examples" do
   end
 
   it "shows a verified bad example for every cop" do
-    covered = ReadmeExamples.snippets.select { |snippet| snippet.expectation == :bad }.map(&:cop_name)
+    covered = ReadmeExamples.snippets.select { it.expectation == :bad }.map(&:cop_name)
     expect(ReadmeExamples.cop_names - covered).to be_empty
   end
 
   it "shows a verified good example for every cop" do
-    covered = ReadmeExamples.snippets.select { |snippet| snippet.expectation == :good }.map(&:cop_name)
+    covered = ReadmeExamples.snippets.select { it.expectation == :good }.map(&:cop_name)
     expect(ReadmeExamples.cop_names - covered).to be_empty
   end
 
   it "ships every cop enabled, as the README states" do
-    disabled = ReadmeExamples.cop_names.reject { |name| config[name].fetch("Enabled") }
+    disabled = ReadmeExamples.cop_names.reject { config[it].fetch("Enabled") }
     expect(disabled).to be_empty
   end
 

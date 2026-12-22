@@ -91,7 +91,7 @@ module RuboCop
         end
 
         def ends_with_any?(name, config_key)
-          Array(cop_config[config_key]).any? { |suffix| name.end_with?(suffix) }
+          Array(cop_config[config_key]).any? { name.end_with?(it) }
         end
       end
     end
