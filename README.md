@@ -278,8 +278,9 @@ own.
 By default a call counts only when it parenthesizes its arguments. At `Max: 0`,
 `assert_equal "1", run_ruby(script)` passes and
 `assert_equal("1", run_ruby(script))` does not; with
-`OnlyConsiderParentheses: false` both are flagged. A chain counts if any call in
-it does, so `foo(bar(1).baz)` is nested.
+`OnlyConsiderParentheses: false` both are flagged. A chain ending in an ordinary
+call counts if any call in it does, so `foo(bar(1).baz)` is nested but
+`foo(bar(1)[0])` is not.
 
 ```yaml
 Kaizo/NestedMethodCalls:

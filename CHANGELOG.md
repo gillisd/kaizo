@@ -19,8 +19,8 @@
   `list << wrap(parse(line))` is one level deep rather than two, and an index in
   a receiver chain, as in `foo(users[0].name)`, no longer makes it a nested call.
 - `Kaizo/NestedMethodCalls` now checks the arguments of `AllowedMethods`, and of
-  an operator or assignment inside another call's arguments. Nesting there went
-  unreported, so code such as `expect(wrap(parse(read(io))))` with `expect`
+  an operator (including `[]=`) inside another call's arguments. Nesting there
+  went unreported, so code such as `expect(wrap(parse(read(io))))` with `expect`
   allowed is newly flagged.
 - `Kaizo/NestedMethodCalls`'s message now suggests `Object#then` with multiline
   chaining as well as naming an intermediate result.
