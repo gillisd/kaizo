@@ -122,6 +122,31 @@ RSpec.describe RuboCop::Cop::Kaizo::NestedMethodCalls, :config do
               ^^^^^^^^^^^^^^^^^^ Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead. [1/0]
       RUBY
     end
+
+    it "passes inner depth through a command call on a parenthesized receiver" do
+      expect_offense(<<~RUBY)
+        wrap(User.where(a: 1).order column(name(1)))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead. [2/0]
+      RUBY
+    end
+
+    it "reports once through a command call" do
+      expect_offense(<<~RUBY)
+        foo(bar baz(qux(1)))
+        ^^^^^^^^^^^^^^^^^^^^ Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead. [2/0]
+      RUBY
+    end
+
+    it "does not count an inner call without parentheses" do
+      expect_no_offenses("foo bar(baz 1)")
+    end
+
+    it "counts only the parenthesized levels" do
+      expect_offense(<<~RUBY)
+        foo(bar(baz 1))
+        ^^^^^^^^^^^^^^^ Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead. [1/0]
+      RUBY
+    end
   end
 
   context "with OnlyConsiderParentheses off, at Max: 0" do
@@ -138,6 +163,15 @@ RSpec.describe RuboCop::Cop::Kaizo::NestedMethodCalls, :config do
       expect_offense(<<~RUBY)
         assert_equal "1", run_ruby(script)
         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead. [1/0]
+      RUBY
+    end
+
+    it "counts every level and reports once" do
+      expect_offense(<<~RUBY)
+        foo bar baz(1)
+        ^^^^^^^^^^^^^^ Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead. [2/0]
+        puts [wrap(parse(input))]
+        ^^^^^^^^^^^^^^^^^^^^^^^^^ Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead. [2/0]
       RUBY
     end
   end
@@ -219,6 +253,56 @@ RSpec.describe RuboCop::Cop::Kaizo::NestedMethodCalls, :config do
                         ^^^^^^^^^^^^^^ Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead. [1/0]
           foo("#{wrap(parse(x))}")
                  ^^^^^^^^^^^^^^ Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead. [1/0]
+        RUBY
+      end
+
+      it "follows safe navigation" do
+        expect_offense(<<~RUBY)
+          a&.foo(bar(baz(1)))
+          ^^^^^^^^^^^^^^^^^^^ Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead. [2/0]
+          foo(a&.bar(1))
+          ^^^^^^^^^^^^^^ Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead. [1/0]
+        RUBY
+      end
+
+      it "takes the deepest of several arguments" do
+        expect_offense(<<~RUBY)
+          foo(bar(1), baz(qux(1)), bar(1))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead. [2/0]
+        RUBY
+      end
+
+      it "sees through containers and splats" do
+        expect_offense(<<~RUBY)
+          foo([bar(1)])
+          ^^^^^^^^^^^^^ Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead. [1/0]
+          foo((bar(1)))
+          ^^^^^^^^^^^^^ Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead. [1/0]
+          foo(*bar(1))
+          ^^^^^^^^^^^^ Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead. [1/0]
+          foo(**bar(1))
+          ^^^^^^^^^^^^^ Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead. [1/0]
+        RUBY
+      end
+
+      it "sees through a numbered-parameter block to its call" do
+        expect_offense(<<~RUBY)
+          foo(bar(baz(1)) { _1 })
+          ^^^^^^^^^^^^^^^^^^^^^^^ Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead. [2/0]
+        RUBY
+      end
+
+      it "measures a call used as a receiver" do
+        expect_offense(<<~RUBY)
+          foo.bar(baz(1)).qux
+          ^^^^^^^^^^^^^^^ Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead. [1/0]
+        RUBY
+      end
+
+      it "counts an implicit call" do
+        expect_offense(<<~RUBY)
+          foo.(bar(1))
+          ^^^^^^^^^^^^ Avoid nesting method calls in arguments. Use Object#then with multiline chaining or name an intermediate result instead. [1/0]
         RUBY
       end
     end
