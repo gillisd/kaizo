@@ -64,7 +64,7 @@ module RuboCop
         RESTRICT_ON_SEND = [*ATTRIBUTE_METHODS, *NAMING_METHODS, *MEMBER_METHODS.keys].freeze
 
         def on_new_investigation
-          processed_source.comments.each { |comment| check(comment.source_range) }
+          processed_source.comments.each { check(it.source_range) }
         end
 
         def on_str(node)
@@ -108,7 +108,7 @@ module RuboCop
         def on_send(node)
           introduced_names(node)
             .select(&:sym_type?)
-            .each { |name| check(name.source_range) }
+            .each { check(it.source_range) }
         end
 
         private
@@ -126,7 +126,7 @@ module RuboCop
 
         def check(range)
           readings(range.source)
-            .flat_map { |text| banned_offsets(text) }
+            .flat_map { banned_offsets(it) }
             .uniq
             .each { |first, last| flag(range.adjust(begin_pos: first, end_pos: last - range.size)) }
         end
@@ -136,15 +136,15 @@ module RuboCop
         # escape sequences blanked out, which keeps the `n` of `\n` from running
         # into the word after it. Blanking keeps the length, so offsets line up.
         def readings(source)
-          [source, source.gsub(ESCAPE_SEQUENCE) { |escape| " " * escape.length }]
+          [source, source.gsub(ESCAPE_SEQUENCE) { " " * it.length }]
         end
 
         def banned_offsets(text)
           text
             .to_enum(:scan, WORD)
             .map { Regexp.last_match }
-            .select { |match| banned_words.include?(match[0].downcase) }
-            .map { |match| match.offset(0) }
+            .select { banned_words.include?(it[0].downcase) }
+            .map { it.offset(0) }
         end
 
         def flag(range)
@@ -152,7 +152,7 @@ module RuboCop
         end
 
         def banned_words
-          @banned_words ||= Array(cop_config["BannedWords"]).to_set { |word| word.to_s.downcase }
+          @banned_words ||= Array(cop_config["BannedWords"]).to_set { it.to_s.downcase }
         end
       end
     end
