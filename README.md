@@ -307,12 +307,16 @@ assert_equal expected, wrap(parse(input))
 A local called `result` or `tmp` satisfies the cop but not the reader — the
 point is the name. Only argument nesting counts: receiver chains
 (`user.account.owner`) are a separate concern, operator methods and assignments
-(`user.name = value`) never count, and block bodies are not traversed.
+(`user.name = value`) never count, and block bodies are not traversed. What an
+operator, an assignment, or an allowed method is given is still measured on its
+own.
 
 By default a call counts only when it parenthesizes its arguments. At `Max: 0`,
 `assert_equal "1", run_ruby(script)` passes and
 `assert_equal("1", run_ruby(script))` does not; with
-`OnlyConsiderParentheses: false` both are flagged.
+`OnlyConsiderParentheses: false` both are flagged. A chain ending in an ordinary
+call counts if any call in it does, so `foo(bar(1).baz)` is nested but
+`foo(bar(1)[0])` is not.
 
 ```yaml
 Kaizo/NestedMethodCalls:

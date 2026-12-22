@@ -19,12 +19,15 @@
   `assert_equal "1", run_ruby(script)` no longer counts as nested while
   `assert_equal("1", run_ruby(script))` still does. Set it to `false` to count
   both, as before.
-- `Kaizo/NestedMethodCalls` no longer treats assignments
-  (`test.failures = [Failure.new(message)]`) or operators (`list << parse(line)`)
-  as an enclosing call. What they are given is now measured on its own, as are
-  the arguments of `AllowedMethods`; nesting there previously went unreported,
-  so code such as `expect(wrap(parse(read(io))))` with `expect` allowed is newly
-  flagged.
+- `Kaizo/NestedMethodCalls` no longer counts assignments
+  (`test.failures = [Failure.new(message)]`) or operators as a level of
+  nesting. What they are given is measured on its own, so
+  `list << wrap(parse(line))` is one level deep rather than two, and an index in
+  a receiver chain, as in `foo(users[0].name)`, no longer makes it a nested call.
+- `Kaizo/NestedMethodCalls` now checks the arguments of `AllowedMethods`, and of
+  an operator (including `[]=`) inside another call's arguments. Nesting there
+  went unreported, so code such as `expect(wrap(parse(read(io))))` with `expect`
+  allowed is newly flagged.
 - `Kaizo/NestedMethodCalls`'s message now suggests `Object#then` with multiline
   chaining as well as naming an intermediate result.
 - Fix the argument-counting cops crashing on an `initialize` defined inside a
