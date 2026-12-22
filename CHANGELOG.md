@@ -8,6 +8,9 @@
   include_private = false)`, `inherited`, and `initialize_clone`. An override
   has to accept the arguments Ruby passes, so there is nothing to model away.
   `initialize` is still counted.
+- Fix the argument-counting cops crashing on an `initialize` defined inside a
+  block given to a constant other than `Struct` or `Data`, such as
+  `Class.new { def initialize(name); end }`.
 
 ## 0.9.1
 

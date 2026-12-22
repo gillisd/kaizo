@@ -40,7 +40,8 @@ module RuboCop
           :initialize_copy, :initialize_clone, :initialize_dup, :clone,
           :marshal_load, :_dump, :_load,
           :eql?, :equal?, :is_a?, :kind_of?, :instance_of?,
-          :instance_variable_get, :instance_variable_set, :const_get, :const_set,
+          :instance_variable_get, :instance_variable_set, :instance_variable_defined?,
+          :const_get, :const_set, :const_defined?,
           :coerce, :deconstruct_keys, :clamp, :between?,
           :exception, :full_message, :detailed_message, :set_backtrace
         ].freeze
@@ -129,7 +130,7 @@ module RuboCop
           return false unless node&.block_type?
 
           receiver = node.receiver
-          receiver&.const_type? && node.method?(STRUCT_OR_DATA[receiver.const_name])
+          receiver&.const_type? && node.method_name == STRUCT_OR_DATA[receiver.const_name]
         end
       end
     end
