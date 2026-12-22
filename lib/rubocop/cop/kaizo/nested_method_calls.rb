@@ -106,7 +106,7 @@ module RuboCop
           nested = argument_calls(call)
           return 0 if nested.empty?
 
-          deepest = nested.map { |inner| nesting_depth(inner) }.max
+          deepest = nested.map { nesting_depth(it) }.max
           counted_form?(call) ? deepest + 1 : deepest
         end
 
@@ -183,7 +183,7 @@ module RuboCop
         end
 
         def argument_of?(parent, node)
-          parent.call_type? && parent.arguments.any? { |argument| argument.equal?(node) }
+          parent.call_type? && parent.arguments.any? { it.equal?(node) }
         end
 
         # A parent an outer call sees through to reach `node`: any literal

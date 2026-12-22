@@ -67,6 +67,10 @@ Style/WordArray:
 Style/SymbolArray:
   Enabled: false
 
+Style/ItBlockParameter:
+  Enable: true
+  EnforcedStyle: always
+
 # Argument indentation: consistent 2-space indent, not aligned to first arg.
 Layout/FirstArgumentIndentation:
   EnforcedStyle: consistent
