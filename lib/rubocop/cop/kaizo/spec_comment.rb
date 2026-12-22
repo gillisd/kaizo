@@ -58,10 +58,10 @@ module RuboCop
               "description or a clearer example instead.".freeze
 
         def on_new_investigation
-          processed_source.comments.each do |comment|
-            next if allowed?(comment)
+          processed_source.comments.each do
+            next if allowed?(it)
 
-            add_offense(comment)
+            add_offense(it)
           end
         end
 

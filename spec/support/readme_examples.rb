@@ -40,34 +40,34 @@ module ReadmeExamples
 
   def violations = case_split.violations
 
-  def yaml_fences = scan.fences.select { |fence| fence.lang == "yaml" }
+  def yaml_fences = scan.fences.select { it.lang == "yaml" }
 
   def claims
-    yaml_fences.flat_map { |fence| ClaimScan.new(fence).claims }
+    yaml_fences.flat_map { ClaimScan.new(it).claims }
   end
 
   def stale_sections = SECTIONS.keys - scan.headings
 
   def console_pairs
-    console_fences.map { |fence| [fence, preceding_bad_snippets(fence)] }
+    console_fences.map { [it, preceding_bad_snippets(it)] }
   end
 
-  def console_fences = scan.fences.select { |fence| fence.lang == "console" }
+  def console_fences = scan.fences.select { it.lang == "console" }
 
   def preceding_bad_snippets(console)
     source = ruby_fences_before(console).max_by(&:line_number)
     return [] unless source
 
-    snippets.select do |snippet|
-      snippet.expectation == :bad && snippet.section == console.section &&
-        snippet.line_number >= source.line_number && snippet.line_number < console.line_number
+    snippets.select do
+      it.expectation == :bad && it.section == console.section &&
+        it.line_number >= source.line_number && it.line_number < console.line_number
     end
   end
 
   def ruby_fences_before(console)
-    scan.fences.select do |fence|
-      fence.lang == "ruby" && fence.section == console.section &&
-        fence.line_number < console.line_number
+    scan.fences.select do
+      it.lang == "ruby" && it.section == console.section &&
+        it.line_number < console.line_number
     end
   end
 
