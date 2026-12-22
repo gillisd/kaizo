@@ -13,6 +13,9 @@ module RuboCop
       # By default only nested *parentheses* count: `assert_equal 1, parse(input)`
       # has one pair to read, `assert_equal(1, parse(input))` has two. Set
       # `OnlyConsiderParentheses: false` to count calls written without them too.
+      # Under the default, a call without parentheses adds no level, but calls in
+      # its arguments still nest within whatever encloses it: `foo(bar baz(1))` is
+      # one level deep.
       #
       # Only nesting through *argument* positions is counted; a receiver chain such
       # as `user.account.owner.name` is a separate concern. Operator methods
@@ -127,9 +130,10 @@ module RuboCop
 
         # A call reads as a real nested step -- rather than a plain receiver
         # chain like `user.account.owner.name` -- only when it, or some call in
-        # its receiver chain, actually takes arguments. Bare reader chains do
-        # not count (that is the planned chaining cop's concern), while
-        # `another("bar").chain` still does.
+        # its receiver chain, takes arguments in a form that counts (see
+        # `counted_form?`). An operator's arguments do not, such as the index in
+        # `users[0].name`. Bare reader chains are the planned chaining cop's
+        # concern, while `another("bar").chain` still counts.
         def significant_call?(node)
           countable_call?(node) && chain_takes_arguments?(node)
         end
