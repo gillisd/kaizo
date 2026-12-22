@@ -157,6 +157,20 @@ Kaizo/AgentNounClassName:
     - Util
     - Utils
 
+# `Kaizo/BannedWord` flags overused words in comments, strings, and the names a
+# file introduces. Words match whole and case-insensitively, including as one part
+# of a longer name (`TrainingCorpus`, `corpus_path`). Using a name defined
+# elsewhere is never flagged. Extend `BannedWords` with `inherit_mode: merge`; set
+# `CheckStrings: false` to leave strings alone. No autocorrection.
+Kaizo/BannedWord:
+  Description: 'Avoid overused words in names, comments, and strings.'
+  Enabled: true
+  VersionAdded: '0.10'
+  BannedWords:
+    - corpus
+    - corpora
+  CheckStrings: true
+
 # `Kaizo/NestedMethodCalls` flags calls whose arguments are themselves calls,
 # nested deeper than `Max` levels -- e.g. `foo(SomeClass.new(another("bar").chain))`.
 # Only argument nesting is counted (receiver chains are a separate concern);

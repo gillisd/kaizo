@@ -46,6 +46,7 @@ several cops, each bad example names the one that fires.
 | [`Kaizo/KeywordArguments`](#argument-counts) | more than `Max` keyword parameters |
 | [`Kaizo/TotalArguments`](#argument-counts) | more than `Max` parameters in total |
 | [`Kaizo/AgentNounClassName`](#class-naming) | classes named for what they do, not what they model |
+| [`Kaizo/BannedWord`](#banned-words) | overused words in names, comments, and strings |
 | [`Kaizo/NestedMethodCalls`](#nested-method-calls) | calls buried in other calls' arguments |
 | [`Kaizo/SpecComment`](#comments-in-specs) | comments in spec files |
 | [`Kaizo/SpecDescriptionProse`](#spec-description-prose) | descriptions that are lists, conditions, or code |
@@ -57,7 +58,7 @@ several cops, each bad example names the one that fires.
 | [`Kaizo/NextInNonVoidEnumerable`](#next-in-value-returning-blocks) | `next` as a value in `map`/`select`/`reduce` |
 | [`Kaizo/PluralCollectionName`](#plural-names-for-collections) | arrays returned under singular names |
 
-**Every cop ships enabled.** `plugins: [kaizo]` turns all fourteen on at
+**Every cop ships enabled.** `plugins: [kaizo]` turns all fifteen on at
 their strict defaults — there is nothing to opt into and no pending status.
 Outside its own department kaizo touches two core cops: it disables
 `Style/RedundantBegin` ([Explicit begin](#explicit-begin)) and sets
@@ -241,6 +242,41 @@ Kaizo/AgentNounClassName:
     - Voucher     # PaymentVoucher now passes
   ForbiddenSuffixes:
     - Server      # ApiServer now flagged, despite the default allowance
+```
+
+## Banned words
+
+`Kaizo/BannedWord` flags overused words that say little about what they label.
+It ships with one, `corpus`, and its plural `corpora`.
+
+```ruby
+# bad
+class TrainingCorpus
+end
+
+# bad
+puts "Loading the corpus"
+
+# good — says what the thing is
+class SupportTickets
+end
+
+# good — the name belongs to a library, so using it is fine
+NLTK::Corpus.new(path)
+```
+
+Comments and strings are checked throughout; names are checked where the file
+introduces them, not where it uses them. Words match whole, in any case, and as
+one part of a longer name: `corpus_path` is flagged, `corpuscle` is not.
+
+```yaml
+Kaizo/BannedWord:
+  inherit_mode:
+    merge:
+      - BannedWords
+  BannedWords:
+    - leverage           # add your own
+  CheckStrings: false    # default true; leave strings alone
 ```
 
 ## Nested method calls

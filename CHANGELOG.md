@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Add `Kaizo/BannedWord` cop: flags overused words in comments, strings, and the
+  names a file introduces. `BannedWords` ships with `corpus` and `corpora`;
+  extend it with `inherit_mode: merge`. Words match whole and in any case,
+  including as one part of a longer name (`TrainingCorpus`, `corpus_path`).
+  `CheckStrings: false` leaves strings alone. No autocorrection. Enabled by
+  default.
 - The argument-counting cops (`Kaizo/PositionalArguments`,
   `Kaizo/KeywordArguments`, `Kaizo/TotalArguments`) no longer flag methods
   whose signature Ruby itself fixes, such as `respond_to_missing?(name,
