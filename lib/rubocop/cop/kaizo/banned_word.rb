@@ -9,10 +9,10 @@ module RuboCop
       #
       # Names are checked where the file introduces them: classes, modules,
       # constants, methods, parameters, assigned variables, and the symbols given
-      # to `attr_reader` and its siblings, `define_method`, `let`, `subject`,
-      # `Struct.new`, and `Data.define`. Using a name defined elsewhere is never
-      # flagged, since it may belong to a library. Comments and string text are
-      # checked throughout.
+      # to `attr_reader` and its siblings, `define_method`, `alias`, `let`,
+      # `subject`, `Struct.new`, and `Data.define`. Using a name defined elsewhere
+      # is never flagged, since it may belong to a library; other symbols are left
+      # alone for the same reason. Comments and string text are checked throughout.
       #
       # A word is matched whole and case-insensitively, including as one part of
       # a longer name: `corpus` matches `TrainingCorpus` and `corpus_path`, but
@@ -53,9 +53,9 @@ module RuboCop
         # The words inside prose or an identifier: `HTTPCorpus_path` holds
         # `HTTP`, `Corpus`, and `path`.
         WORD = /\p{Lu}+(?!\p{Ll})|\p{Lu}?\p{Ll}+/
-        ESCAPE_SEQUENCE = /\\./m
+        TERMINAL_CODE = /\\(?:e|033|x1b)\[[\d;]*[a-z]/i
+        ESCAPE_SEQUENCE = /#{TERMINAL_CODE}|\\(?:u\h{4}|u\{[\h ]+\}|x\h{1,2}|[0-7]{1,3}|.)/m
 
-        STRING_TOKENS = [:tSTRING, :tSTRING_CONTENT].freeze
         ATTRIBUTE_METHODS = [:attr, :attr_reader, :attr_writer, :attr_accessor].freeze
         NAMING_METHODS = [
           :define_method, :define_singleton_method, :alias_method, :let, :let!, :subject, :subject!
@@ -64,9 +64,14 @@ module RuboCop
         RESTRICT_ON_SEND = [*ATTRIBUTE_METHODS, *NAMING_METHODS, *MEMBER_METHODS.keys].freeze
 
         def on_new_investigation
-          processed_source.tokens.each do |token|
-            check(token.pos) if token.comment? || string_to_check?(token)
-          end
+          processed_source.comments.each { |comment| check(comment.source_range) }
+        end
+
+        def on_str(node)
+          return unless cop_config.fetch("CheckStrings", true)
+          return if node.parent&.dsym_type?
+
+          check(node.heredoc? ? node.loc.heredoc_body : node.source_range)
         end
 
         def on_class(node)
@@ -94,6 +99,11 @@ module RuboCop
         alias on_kwoptarg on_name
         alias on_kwrestarg on_name
         alias on_blockarg on_name
+        alias on_shadowarg on_name
+
+        def on_alias(node)
+          check(node.new_identifier.source_range)
+        end
 
         def on_send(node)
           introduced_names(node)
@@ -102,10 +112,6 @@ module RuboCop
         end
 
         private
-
-        def string_to_check?(token)
-          cop_config.fetch("CheckStrings", true) && STRING_TOKENS.include?(token.type)
-        end
 
         def introduced_names(node)
           return node.arguments.first(1) if NAMING_METHODS.include?(node.method_name)
@@ -119,22 +125,34 @@ module RuboCop
         end
 
         def check(range)
-          readable_text(range).scan(WORD) do |word|
-            next unless banned_words.include?(word.downcase)
-
-            start = range.begin_pos + Regexp.last_match.begin(0)
-            add_offense(range.with(begin_pos: start, end_pos: start + word.length), message: format(MSG, word:))
-          end
+          readings(range.source)
+            .flat_map { |text| banned_offsets(text) }
+            .uniq
+            .each { |first, last| flag(range.adjust(begin_pos: first, end_pos: last - range.size)) }
         end
 
-        # Blanks out escape sequences, so the `n` of `\n` does not run into the
-        # word after it. The length is kept so offsets still line up.
-        def readable_text(range)
-          range.source.gsub(ESCAPE_SEQUENCE, "  ")
+        # A backslash is an escape in some literals and plain text in others and
+        # in comments, so the source is read both ways: as written, and with
+        # escape sequences blanked out, which keeps the `n` of `\n` from running
+        # into the word after it. Blanking keeps the length, so offsets line up.
+        def readings(source)
+          [source, source.gsub(ESCAPE_SEQUENCE) { |escape| " " * escape.length }]
+        end
+
+        def banned_offsets(text)
+          text
+            .to_enum(:scan, WORD)
+            .map { Regexp.last_match }
+            .select { |match| banned_words.include?(match[0].downcase) }
+            .map { |match| match.offset(0) }
+        end
+
+        def flag(range)
+          add_offense(range, message: format(MSG, word: range.source))
         end
 
         def banned_words
-          @banned_words ||= Array(cop_config["BannedWords"]).to_set(&:downcase)
+          @banned_words ||= Array(cop_config["BannedWords"]).to_set { |word| word.to_s.downcase }
         end
       end
     end

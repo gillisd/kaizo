@@ -92,6 +92,60 @@ RSpec.describe RuboCop::Cop::Kaizo::BannedWord, :config do
     RUBY
   end
 
+  it "flags a word after a backslash in a comment" do
+    expect_offense(<<~'RUBY')
+      # see data\corpus\train.txt
+                 ^^^^^^ Avoid the banned word `corpus`; name what it actually is.
+    RUBY
+  end
+
+  it "flags a word after a backslash in a single-quoted string" do
+    expect_offense(<<~'RUBY')
+      path = 'data\corpus\train.txt'
+                   ^^^^^^ Avoid the banned word `corpus`; name what it actually is.
+    RUBY
+  end
+
+  it "flags a word after a terminal color code" do
+    expect_offense(<<~'RUBY')
+      puts "\e[31mcorpus\e[0m"
+                  ^^^^^^ Avoid the banned word `corpus`; name what it actually is.
+    RUBY
+  end
+
+  it "flags a word after a unicode escape" do
+    expect_offense(<<~'RUBY')
+      puts "\u2014corpus"
+                  ^^^^^^ Avoid the banned word `corpus`; name what it actually is.
+    RUBY
+  end
+
+  it "flags the new name of an alias" do
+    expect_offense(<<~RUBY)
+      alias corpus documents
+            ^^^^^^ Avoid the banned word `corpus`; name what it actually is.
+    RUBY
+  end
+
+  it "flags a block-local variable" do
+    expect_offense(<<~RUBY)
+      each { |file; corpus| file }
+                    ^^^^^^ Avoid the banned word `corpus`; name what it actually is.
+    RUBY
+  end
+
+  it "leaves the old name of an alias alone" do
+    expect_no_offenses("alias documents corpus")
+  end
+
+  it "leaves symbols alone however they are written" do
+    expect_no_offenses(<<~RUBY)
+      record.slice(*%i[corpus size])
+      record.merge("corpus": 1)
+      record.fetch(:"corpus")
+    RUBY
+  end
+
   it "leaves uses of names defined elsewhere alone" do
     expect_no_offenses(<<~RUBY)
       NLTK::Corpus.new(corpus: 1).corpus
@@ -135,6 +189,17 @@ RSpec.describe RuboCop::Cop::Kaizo::BannedWord, :config do
       expect_offense(<<~RUBY)
         # leverage the corpus
           ^^^^^^^^ Avoid the banned word `leverage`; name what it actually is.
+      RUBY
+    end
+  end
+
+  context "with a word YAML reads as something other than a string" do
+    let(:cop_config) { { "BannedWords" => [nil, 1, "corpus"], "CheckStrings" => true } }
+
+    it "still checks the other words" do
+      expect_offense(<<~RUBY)
+        # the corpus
+              ^^^^^^ Avoid the banned word `corpus`; name what it actually is.
       RUBY
     end
   end
