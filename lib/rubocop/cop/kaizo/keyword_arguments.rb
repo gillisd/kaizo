@@ -8,6 +8,9 @@ module RuboCop
       # (`kwarg`) and optional (`kwoptarg`) parameters are counted; `**rest` is
       # not.
       #
+      # Operator methods and methods whose signature Ruby fixes
+      # (`respond_to_missing?`, `inherited`, ...) are exempt.
+      #
       # == Configuration
       #
       # [+Max+] Most keyword arguments a method may declare. Default: +1+.

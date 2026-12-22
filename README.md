@@ -144,7 +144,7 @@ Kaizo/TotalArguments:
   Exclude: []
 ```
 
-Two shapes are structurally exempt:
+Three shapes are structurally exempt:
 
 ```ruby
 # good — a Struct/Data initialize mirrors the value object's attributes,
@@ -159,6 +159,12 @@ end
 # extract (`[]`, `<=>`, `+`, `<<`, and the rest of the family likewise)
 def []=(row, column, value)
   @cells[row][column] = value
+end
+
+# good — Ruby dictates this signature, so an override has no say in it
+# (`respond_to?`, `method_missing`, `inherited`, and similar likewise)
+def respond_to_missing?(name, include_private = false)
+  @target.respond_to?(name, include_private) || super
 end
 ```
 

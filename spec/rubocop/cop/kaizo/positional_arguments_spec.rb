@@ -93,6 +93,79 @@ RSpec.describe RuboCop::Cop::Kaizo::PositionalArguments, :config do
     end
   end
 
+  context "with a method whose signature Ruby fixes" do
+    let(:cop_config) { { "Max" => 1 } }
+
+    it "exempts `respond_to_missing?`" do
+      expect_no_offenses(<<~RUBY)
+        def respond_to_missing?(name, include_private = false)
+        end
+      RUBY
+    end
+
+    it "exempts a singleton definition" do
+      expect_no_offenses(<<~RUBY)
+        def self.respond_to_missing?(name, include_private = false)
+        end
+      RUBY
+    end
+
+    it "exempts a definition through `define_method`" do
+      expect_no_offenses(<<~RUBY)
+        define_method(:respond_to?) { |name, include_all = false| true }
+      RUBY
+    end
+
+    it "exempts a single-argument hook at `Max: 0`" do
+      cop_config["Max"] = 0
+      expect_no_offenses(<<~RUBY)
+        def self.inherited(subclass)
+        end
+      RUBY
+    end
+
+    it "still registers an offense for `initialize`, whose signature is the author's" do
+      expect_offense(<<~RUBY)
+        def initialize(host, port)
+            ^^^^^^^^^^ Method has too many positional arguments. [2/1]
+        end
+      RUBY
+    end
+
+    it "counts the `initialize` of a `Class.new` block" do
+      expect_offense(<<~RUBY)
+        Class.new do
+          def initialize(host, port)
+              ^^^^^^^^^^ Method has too many positional arguments. [2/1]
+          end
+        end
+      RUBY
+    end
+
+    it "exempts `const_defined?`" do
+      expect_no_offenses(<<~RUBY)
+        def const_defined?(name, inherit = true)
+        end
+      RUBY
+    end
+
+    it "keeps the exemption when `AllowedMethods` is overridden" do
+      cop_config["AllowedMethods"] = ["initialize"]
+      expect_no_offenses(<<~RUBY)
+        def respond_to_missing?(name, include_private = false)
+        end
+      RUBY
+    end
+
+    it "lists only methods Ruby really defines" do
+      owners = [Object, Class, Exception, Comparable]
+      defined_names = owners.flat_map { it.instance_methods + it.private_instance_methods }
+      conversions = [:coerce, :deconstruct_keys, :marshal_load, :_dump, :_load]
+      listed = RuboCop::Cop::Kaizo::ArgumentCounting::RUBY_PROTOCOL_METHODS
+      expect(listed - defined_names).to match_array(conversions)
+    end
+  end
+
   context "with `AllowedMethods`" do
     let(:cop_config) { { "Max" => 1, "AllowedMethods" => ["initialize"] } }
 
