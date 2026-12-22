@@ -68,9 +68,9 @@ module RuboCop
         private
 
         def check(node, scope)
-          return if own_sends(node) { |send| file_utils_mixin?(send) }.any?
+          return if own_sends(node) { file_utils_mixin?(it) }.any?
 
-          count = own_sends(node) { |send| file_utils_call?(send) }.size
+          count = own_sends(node) { file_utils_call?(it) }.size
           return if count < 2
 
           add_offense(node.loc.name, message: format(MSG, count:, scope:))
@@ -83,8 +83,8 @@ module RuboCop
           body = namespace.body
           return [] unless body
 
-          [body, *body.each_descendant].select do |send_node|
-            send_node.send_type? && yield(send_node) && owning_namespace(send_node).equal?(namespace)
+          [body, *body.each_descendant].select do
+            it.send_type? && yield(it) && owning_namespace(it).equal?(namespace)
           end
         end
 

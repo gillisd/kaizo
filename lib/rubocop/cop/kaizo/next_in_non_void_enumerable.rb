@@ -126,9 +126,9 @@ module RuboCop
         def flag_block_local_nexts(block_node, method)
           message = format(MSG, method:)
 
-          block_node.each_child_node do |child|
-            each_block_local_next(child) do |next_node|
-              add_offense(next_node.loc.keyword, message:)
+          block_node.each_child_node do
+            each_block_local_next(it) do
+              add_offense(it.loc.keyword, message:)
             end
           end
         end
@@ -137,7 +137,7 @@ module RuboCop
           yield node if node.next_type?
           return if SCOPE_BOUNDARIES.include?(node.type)
 
-          node.each_child_node { |child| each_block_local_next(child, &) }
+          node.each_child_node { each_block_local_next(it, &) }
         end
       end
     end

@@ -97,14 +97,14 @@ module RuboCop
         end
 
         def described?(node, const_node)
-          described_constants(node).any? do |described|
-            described.const_name == const_node.const_name ||
-              described.short_name == const_node.short_name
+          described_constants(node).any? do
+            it.const_name == const_node.const_name ||
+              it.short_name == const_node.short_name
           end || file_named_after?(const_node.short_name)
         end
 
         def described_constants(node)
-          node.each_ancestor(:block).filter_map { |ancestor| described_constant(ancestor) }
+          node.each_ancestor(:block).filter_map { described_constant(it) }
         end
 
         def file_named_after?(short_name)
