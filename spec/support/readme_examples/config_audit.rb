@@ -15,11 +15,11 @@ module ReadmeExamples
     end
 
     def unknown_cops
-      cop_keys.reject { |name| registered_cop_names.include?(name) }
+      cop_keys.reject { registered_cop_names.include?(it) }
     end
 
     def unknown_params
-      cop_keys.grep(%r{\AKaizo/}).flat_map { |name| bad_params(name) }
+      cop_keys.grep(%r{\AKaizo/}).flat_map { bad_params(it) }
     end
 
     private
@@ -38,7 +38,7 @@ module ReadmeExamples
 
     def bad_params(name)
       params = parsed_yaml.fetch(name).keys - STANDARD_KEYS
-      (params - @config[name].keys).map { |param| "#{name}: #{param}" }
+      (params - @config[name].keys).map { "#{name}: #{it}" }
     end
   end
 end

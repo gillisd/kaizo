@@ -111,7 +111,7 @@ module RuboCop
         end
 
         def argument_calls(call)
-          call.arguments.flat_map { |argument| calls_in(argument) }
+          call.arguments.flat_map { calls_in(it) }
         end
 
         # Significant calls at the top of an argument expression, seen through
@@ -122,7 +122,7 @@ module RuboCop
           return argument_calls(node) if command_call?(node)
           return [] unless TRANSPARENT_ARGUMENT_TYPES.include?(node.type)
 
-          node.children.flat_map { |child| calls_in(child) }
+          node.children.flat_map { calls_in(it) }
         end
 
         # A call reads as a real nested step -- rather than a plain receiver

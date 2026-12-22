@@ -4,8 +4,8 @@ require "rubocop/rake_task"
 require "gempilot/version_task"
 require "gempilot/rbs_task"
 
-RSpec::Core::RakeTask.new(:spec) do |spec|
-  spec.pattern = FileList["spec/**/*_spec.rb"]
+RSpec::Core::RakeTask.new(:spec) do
+  it.pattern = FileList["spec/**/*_spec.rb"]
 end
 
 Gempilot::VersionTask.new
