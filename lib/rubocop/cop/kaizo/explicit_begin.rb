@@ -64,7 +64,7 @@ module RuboCop
 
           range = clause_keyword(body)
           if safe_to_correct?(node, body)
-            add_offense(range) { |corrector| wrap_in_begin(corrector, node, body) }
+            add_offense(range) { wrap_in_begin(it, node, body) }
           else
             add_offense(range)
           end
@@ -104,8 +104,8 @@ module RuboCop
         end
 
         def multiline_literal?(body)
-          body.each_descendant(:any_str, :any_sym, :regexp).any? do |literal|
-            literal.multiline? || (literal.respond_to?(:heredoc?) && literal.heredoc?)
+          body.each_descendant(:any_str, :any_sym, :regexp).any? do
+            it.multiline? || (it.respond_to?(:heredoc?) && it.heredoc?)
           end
         end
 
@@ -117,8 +117,8 @@ module RuboCop
 
         def wrapped_body(body_range, indent)
           step = " " * configured_indentation_width
-          shifted = body_range.source.each_line.map do |line|
-            line.strip.empty? ? line : "#{step}#{line}"
+          shifted = body_range.source.each_line.map do
+            it.strip.empty? ? it : "#{step}#{it}"
           end.join
           "#{indent}begin\n#{shifted.chomp}\n#{indent}end"
         end

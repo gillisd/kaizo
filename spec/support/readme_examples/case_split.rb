@@ -15,7 +15,7 @@ module ReadmeExamples
     def initialize(fences)
       @snippets = []
       @violations = []
-      fences.select { |fence| fence.lang == "ruby" }.each { |fence| split(fence) }
+      fences.select { it.lang == "ruby" }.each { split(it) }
     end
 
     attr_reader :snippets
@@ -30,7 +30,7 @@ module ReadmeExamples
 
       @groups = []
       fence.body.each_with_index { |line, offset| place(fence, line, offset) }
-      @groups.each { |group| build(fence, rule, group) }
+      @groups.each { build(fence, rule, it) }
     end
 
     def place(fence, line, offset)
@@ -67,7 +67,7 @@ module ReadmeExamples
     end
 
     def orphan_check(fence)
-      return unless fence.body.any? { |line| line.match?(MARKER) }
+      return unless fence.body.any? { it.match?(MARKER) }
 
       @violations << "marked fence in unmapped #{locate(fence)}"
     end

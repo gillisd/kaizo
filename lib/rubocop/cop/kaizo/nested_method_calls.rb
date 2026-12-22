@@ -76,11 +76,11 @@ module RuboCop
           nested = argument_calls(call)
           return 0 if nested.empty?
 
-          1 + nested.map { |inner| nesting_depth(inner) }.max
+          1 + nested.map { nesting_depth(it) }.max
         end
 
         def argument_calls(call)
-          call.arguments.flat_map { |argument| calls_in(argument) }
+          call.arguments.flat_map { calls_in(it) }
         end
 
         # Significant calls at the top of an argument expression, seen through
@@ -90,7 +90,7 @@ module RuboCop
           return significant_calls(node.send_node) if node.any_block_type?
           return [] unless TRANSPARENT_ARGUMENT_TYPES.include?(node.type)
 
-          node.children.flat_map { |child| calls_in(child) }
+          node.children.flat_map { calls_in(it) }
         end
 
         # `node` wrapped in an array when it is a significant call, else empty.

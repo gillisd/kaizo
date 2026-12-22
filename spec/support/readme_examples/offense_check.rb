@@ -13,16 +13,16 @@ module ReadmeExamples
     end
 
     def claim_names(claim)
-      cop_class = kaizo_cops.find { |cop| cop.cop_name == claim.cop_name }
+      cop_class = kaizo_cops.find { it.cop_name == claim.cop_name }
       code = "class #{claim.class_name}\nend\n"
       run([cop_class], claim_config(claim), parse(code, (ROOT + APP_PATH).to_s)).map(&:cop_name)
     end
 
     def rendered_lines(snippet, shown_path)
       offenses = run(kaizo_cops, @config, parse(snippet.code, snippet.path))
-      offenses.map do |offense|
-        "#{shown_path}:#{offense.line}:#{offense.real_column}: " \
-          "#{offense.severity.code}: #{offense.cop_name}: #{offense.message}"
+      offenses.map do
+        "#{shown_path}:#{it.line}:#{it.real_column}: " \
+        "#{it.severity.code}: #{it.cop_name}: #{it.message}"
       end
     end
 
@@ -42,7 +42,7 @@ module ReadmeExamples
     end
 
     def kaizo_cops
-      RuboCop::Cop::Registry.global.cops.select { |cop| cop.department == :Kaizo }
+      RuboCop::Cop::Registry.global.cops.select { it.department == :Kaizo }
     end
 
     def claim_config(claim)

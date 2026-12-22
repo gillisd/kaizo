@@ -35,8 +35,8 @@ module ReadmeExamples
     end
 
     def expected_lines
-      @expected_lines ||= @bad_snippets.flat_map do |snippet|
-        @offense_check.rendered_lines(snippet, shown_path)
+      @expected_lines ||= @bad_snippets.flat_map do
+        @offense_check.rendered_lines(it, shown_path)
       end
     end
 
@@ -48,21 +48,21 @@ module ReadmeExamples
     end
 
     def summary_problems
-      counts = @fence.body.filter_map { |line| line[SUMMARY, 1] }
+      counts = @fence.body.filter_map { it[SUMMARY, 1] }
       return if counts == [expected_lines.size.to_s]
 
       ["#{locate} must end with a summary counting #{expected_lines.size} offenses"]
     end
 
     def stray_problems
-      @fence.body.reject { |line| recognized?(line) }
-            .map { |line| "unrecognized line in #{locate}: #{line.inspect}" }
+      @fence.body.reject { recognized?(it) }
+            .map { "unrecognized line in #{locate}: #{it.inspect}" }
     end
 
     def recognized?(line)
-      return true if line.strip.empty? || [OFFENSE, SUMMARY, COMMAND, CARETS].any? { |form| line.match?(form) }
+      return true if line.strip.empty? || [OFFENSE, SUMMARY, COMMAND, CARETS].any? { line.match?(it) }
 
-      @bad_snippets.any? { |snippet| snippet.code.lines.map(&:chomp).include?(line) }
+      @bad_snippets.any? { it.code.lines.map(&:chomp).include?(line) }
     end
   end
 end

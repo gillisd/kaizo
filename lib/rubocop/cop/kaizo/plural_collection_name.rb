@@ -107,7 +107,7 @@ module RuboCop
           return false unless body
 
           results = [final_expression(body), *explicit_returns(body)]
-          results.all? { |result| array_result?(result) }
+          results.all? { array_result?(it) }
         end
 
         def final_expression(body)
@@ -117,7 +117,7 @@ module RuboCop
         # The value of each `return`, with a bare `return` contributing `nil` --
         # which is exactly what should stop the method being flagged.
         def explicit_returns(body)
-          body.each_descendant(:return).map { |node| node.children.first }
+          body.each_descendant(:return).map { it.children.first }
         end
 
         # A block-bearing call (`rows.map { ... }`) is a block node wrapping the

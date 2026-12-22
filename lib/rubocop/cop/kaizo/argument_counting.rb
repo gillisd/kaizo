@@ -71,11 +71,11 @@ module RuboCop
         end
 
         def positional_arity(arguments)
-          arguments.count { |argument| POSITIONAL_TYPES.include?(argument.type) }
+          arguments.count { POSITIONAL_TYPES.include?(it.type) }
         end
 
         def keyword_arity(arguments)
-          arguments.count { |argument| KEYWORD_TYPES.include?(argument.type) }
+          arguments.count { KEYWORD_TYPES.include?(it.type) }
         end
 
         def check_arity(node)
