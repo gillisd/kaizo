@@ -159,7 +159,7 @@ RSpec.describe RuboCop::Cop::Kaizo::PositionalArguments, :config do
 
     it "lists only methods Ruby really defines" do
       owners = [Object, Class, Exception, Comparable]
-      defined_names = owners.flat_map { |owner| owner.instance_methods + owner.private_instance_methods }
+      defined_names = owners.flat_map { it.instance_methods + it.private_instance_methods }
       conversions = [:coerce, :deconstruct_keys, :marshal_load, :_dump, :_load]
       listed = RuboCop::Cop::Kaizo::ArgumentCounting::RUBY_PROTOCOL_METHODS
       expect(listed - defined_names).to match_array(conversions)
