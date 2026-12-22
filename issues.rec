@@ -146,10 +146,14 @@ Desc: test/test_helper.rb:58:7: C: Kaizo/PositionalArguments: Method has too man
 Status: closed
 
 Id: 14
-Updated: Tue, 06 Oct 2026 11:21:31 -0400
+Updated: Tue, 22 Dec 2026 03:50:03 +0000
 Title: Add list of banned words
 Desc: I am tired of seeing the word "corpus" overused
-Status: open
++ RESOLVED as Kaizo/BannedWord. BannedWords ships with corpus and corpora, and is
++ extended with inherit_mode: merge. Flags comments, strings (CheckStrings turns
++ that off), and names where the file introduces them; using a name defined
++ elsewhere is left alone. No autocorrect.
+Status: closed
 
 Id: 15
 Updated: Tue, 22 Dec 2026 03:48:17 +0000

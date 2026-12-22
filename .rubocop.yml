@@ -205,3 +205,9 @@ Kaizo/TotalArguments:
 Kaizo/SpecDescriptionProse:
   Exclude:
     - "spec/**/*"
+
+# The cop's own docs and fixtures have to spell out the words it bans.
+Kaizo/BannedWord:
+  Exclude:
+    - "lib/rubocop/cop/kaizo/banned_word.rb"
+    - "spec/rubocop/cop/kaizo/banned_word_spec.rb"

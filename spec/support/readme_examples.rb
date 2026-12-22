@@ -18,6 +18,7 @@ module ReadmeExamples
     "Kaizo" => ["Kaizo/PositionalArguments", APP_PATH],
     "Argument counts" => ["Kaizo/TotalArguments", APP_PATH],
     "Class naming" => ["Kaizo/AgentNounClassName", APP_PATH],
+    "Banned words" => ["Kaizo/BannedWord", APP_PATH],
     "Nested method calls" => ["Kaizo/NestedMethodCalls", APP_PATH],
     "Comments in specs" => ["Kaizo/SpecComment", SPEC_PATH],
     "Spec description prose" => ["Kaizo/SpecDescriptionProse", SPEC_PATH],
